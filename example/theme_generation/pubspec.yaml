@@ -1,0 +1,30 @@
+name: theme_generation
+description: Demo app showcasing M3 Expressive theme generation from image palettes
+version: 0.1.0
+
+publish_to: none
+
+license: MPL-2.0
+
+environment:
+  sdk: ">=3.13.0 <4.0.0"
+
+dependencies:
+  color_palette_extractor:
+    path: ../../
+  flutter:
+    sdk: flutter
+  image: ^4.12.0
+  image_picker: ^1.2.4
+  material_3_expressive: ^1.2.3
+  # Direct dependency: ColorScheme/Color/Brightness come from material_ui
+  # (the same widget source material_3_expressive is built on).
+  material_ui: ^1.9.0
+  oklch_dart: ^1.1.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.6
+
+flutter:
+  uses-material-design: true

@@ -52,8 +52,6 @@ FutureOr<Response> handleRequest(Request request) async {
       kDefaultCount;
   final String? url = request.url.queryParameters['url'];
   final String? base64 = request.url.queryParameters['base64'];
-  final String? format = request.url.queryParameters['format'];
-  final String? type = request.url.queryParameters['type'];
 
   /*
    *  Decode image data

@@ -10,7 +10,7 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as io;
 
 const int kDefaultPort = 8080;
-const String kDefaultHost = 'localhost';
+const String kDefaultHost = '0.0.0.0';
 
 void main(List<String> arguments) async {
   final int port = Platform.environment.containsKey('PORT')

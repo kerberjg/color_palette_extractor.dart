@@ -12,6 +12,7 @@ The parameters are as follows:
 - `count`: how many colors to extract from the image
 - `url`: URL-encoded URL of the source image to fetch
 - `base64`: Base64-encoded string of the source image
+- `autoresize`: whether to automatically downscale large images before extracting the color palette (default: true)
 
 ## Usage
 

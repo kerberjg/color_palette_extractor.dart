@@ -52,6 +52,13 @@ FutureOr<Response> handleRequest(Request request) async {
       kDefaultCount;
   final String? url = request.url.queryParameters['url'];
   final String? base64 = request.url.queryParameters['base64'];
+  final bool autoresize =
+      bool.tryParse(request.url.queryParameters['autoresize'] ?? '') ?? true;
+
+  /*
+   *  Validate query parameters
+   */
+  // TODO(kerberjg): validate
 
   /*
    *  Decode image data
@@ -81,7 +88,20 @@ FutureOr<Response> handleRequest(Request request) async {
     );
   }
 
-  late final Image image = decodeImage(imageData)!;
+  Image image = decodeImage(imageData)!;
+
+  /*
+   *  Preprocess image
+   */
+  if (autoresize && (image.width > 1024 || image.height > 1024)) {
+    // maintain aspect ratio
+    final aspectRatio = image.width / image.height;
+    if (aspectRatio > 1) {
+      image = copyResize(image, width: 1024);
+    } else {
+      image = copyResize(image, height: 1024);
+    }
+  }
 
   /*
    *  Extract color palette from the image

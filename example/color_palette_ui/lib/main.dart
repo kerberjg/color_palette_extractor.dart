@@ -5,7 +5,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image/image.dart' as img;
-import 'package:oklch/oklch.dart';
+import 'package:oklch_dart/oklch_dart.dart';
 
 void main() {
   runApp(const MyApp());
@@ -226,7 +226,7 @@ class ColorSwatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color rgb = color.toColor();
+    final Color rgb = color.toColorData().toColor();
     // Light text on dark swatches, dark text on light ones.
     final bool onLight = rgb.computeLuminance() > 0.6;
     return DecoratedBox(
@@ -247,6 +247,17 @@ class ColorSwatch extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+extension on ColorData {
+  Color toColor() {
+    return Color.from(
+      alpha: a,
+      red: r,
+      green: g,
+      blue: b,
     );
   }
 }

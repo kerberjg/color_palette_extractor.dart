@@ -54,6 +54,15 @@ FutureOr<Response> handleRequest(Request request) async {
   final String? base64 = request.url.queryParameters['base64'];
   final bool autoresize =
       bool.tryParse(request.url.queryParameters['autoresize'] ?? '') ?? true;
+  final PaletteSortOrder sortOrder = PaletteSortOrder.values.firstWhere(
+    (e) =>
+        e.toString().split('.').last ==
+        request.url.queryParameters['sortOrder'],
+    orElse: () => PaletteSortOrder.frequency,
+  );
+  final bool? boostChroma = bool.tryParse(
+    request.url.queryParameters['boostChroma'] ?? '',
+  );
 
   /*
    *  Validate query parameters
@@ -106,7 +115,12 @@ FutureOr<Response> handleRequest(Request request) async {
   /*
    *  Extract color palette from the image
    */
-  final palette = extractPalette(image, paletteSize: count);
+  final palette = extractPalette(
+    image,
+    paletteSize: count,
+    exaggerateChroma: boostChroma ?? false,
+    sortOrder: sortOrder,
+  );
 
   /*
    *  Return the extracted color palette as JSON

@@ -13,6 +13,33 @@ const int kColorBucketsAxisSize = 7;
 /// The factor by which to exaggerate the chroma of palette colors when [exaggerateChroma] is true.
 const double kChromaExaggerationFactor = 1.33;
 
+/// The order in which to sort the extracted palette colors.
+enum PaletteSortOrder {
+  /// Sort by frequency of occurrence (descending).
+  frequency,
+
+  /// Sort by visual similarity.
+  // similarity,
+
+  /// Sort by chroma.
+  chroma,
+
+  /// Sort by lightness.
+  lightness,
+
+  /// Sort by hue.
+  hue,
+
+  // Special order
+  special,
+
+  // Default
+  bleh,
+
+  // Prominence
+  prominence,
+}
+
 /// Given an [img.Image] file, extracts the palette of themost dominant colors.
 ///
 /// Returns a [List] of length [paletteSize] containing the most dominant colors extracted from the image.
@@ -28,24 +55,16 @@ List<OKLCHColor> extractPalette(
 
   /// Whether to sort the resulting palette by frequency.
   /// If false, will sort by visual similarity.
-  bool sortByFrequency = false,
+  PaletteSortOrder sortOrder = PaletteSortOrder.frequency,
 }) {
   final Map<OKLCHColor, int> frequencies = extractPaletteWithFrequencies(
     file,
     paletteSize: paletteSize,
     exaggerateChroma: exaggerateChroma,
+    sortOrder: sortOrder,
   );
 
-  if (sortByFrequency) {
-    // dart format off
-    return ( //
-      frequencies.entries.toList() //
-      ..sort((a, b) => b.value.compareTo(a.value)) //
-    ).map((e) => e.key).toList();
-    // dart format on
-  } else {
-    return frequencies.keys.toList();
-  }
+  return frequencies.keys.toList();
 }
 
 /// Given an [img.Image] file, extracts the palette of themost dominant colors.
@@ -60,6 +79,9 @@ Map<OKLCHColor, int> extractPaletteWithFrequencies(
 
   /// Whether to exaggerate the palette colors.
   bool exaggerateChroma = false,
+
+  /// The order in which to sort the extracted palette colors.
+  PaletteSortOrder sortOrder = PaletteSortOrder.frequency,
 }) {
   final int maxAxisIndex = kColorBucketsAxisSize - 1;
 
@@ -117,61 +139,144 @@ Map<OKLCHColor, int> extractPaletteWithFrequencies(
   // Sampling just `sampleCount` failed manual testing.
   List<_OKLCHColorX> candidates = bucketMeans.take(sampleCount * 2).toList();
 
-  // Sort candidates by distance from each other (maximize diversity)
-  // candidates.sort((a, b) {
-  //   double distance(OKLCHColor c1, OKLCHColor c2) {
-  //     double dl = c1.lightness - c2.lightness;
-  //     double dc = c1.chroma - c2.chroma;
-  //     double dh = c1.hue - c2.hue;
-  //     return sqrt(dl * dl + dc * dc + dh * dh);
-  //   }
+  List<_OKLCHColorX> palette = switch (sortOrder) {
+    PaletteSortOrder.bleh => [...candidates],
+    PaletteSortOrder.frequency =>
+      candidates..sort((a, b) => b.frequency.compareTo(a.frequency)),
+    //  PaletteSortOrder.similarity:
+    //   // Implement similarity-based sorting if needed
+    //   break;
+    PaletteSortOrder.chroma => candidates..sort((a, b) => b.c.compareTo(a.c)),
+    PaletteSortOrder.lightness =>
+      candidates..sort((a, b) => b.l.compareTo(a.l)),
+    PaletteSortOrder.hue => candidates..sort((a, b) => b.h.compareTo(a.h)),
+    PaletteSortOrder.special => () {
+      final firstCandidate = candidates.first;
+      // Sort candidates by distance from the global average color (maximize diversity)
+      candidates.sort((a, b) {
+        double distA = a.distanceTo(averageColor);
+        double distB = b.distanceTo(averageColor);
+        return distB.compareTo(distA); // descending order
+      });
 
-  //   double distA = candidates.fold(0.0, (sum, c) => sum + distance(a, c));
-  //   double distB = candidates.fold(0.0, (sum, c) => sum + distance(b, c));
-  //   return distB.compareTo(distA);
-  // });
+      final palette =
+          <_OKLCHColorX>{
+            ...candidates.take(sampleCount),
+            firstCandidate,
+            candidates[sampleCount],
+            candidates.last,
+          }.toList();
 
-  // Sort candidates by distance from the global average color (maximize diversity)
-  candidates.sort((a, b) {
-    double distance(OKLCHColor c1, OKLCHColor c2) {
-      double dl = c1.lightness - c2.lightness;
-      double dc = c1.chroma - c2.chroma;
-      double dh = c1.hue - c2.hue;
-      return sqrt(dl * dl + dc * dc + dh * dh);
-    }
+      // _OKLCHColorX newMode = _groupedMeanColor(palette);
+      // // Sort by distance from each other (doubles close)
+      // palette.sort((a, b) {
+      //   return modeCounts[b.hashCode]!.compareTo(modeCounts[a.hashCode]!);
+      // });
 
-    double distA = distance(a, averageColor);
-    double distB = distance(b, averageColor);
-    return distB.compareTo(distA); // descending order
-  });
+      // Sort by frequency (descending)
+      palette.sort((a, b) => b.frequency.compareTo(a.frequency));
 
-  // Invert order to match the original frequency order
-  List<_OKLCHColorX> palette = candidates.take(sampleCount).toList();
-  palette.add(bucketMeans.first); //
-  palette.add(candidates[sampleCount]);
-  palette.add(candidates.last);
+      // Stacked sort: the intent is to sort the colors by visual similarity.
+      // This sort order was determined by experimentation.
 
-  // _OKLCHColorX newMode = _groupedMeanColor(palette);
-  // // Sort by distance from each other (doubles close)
-  // palette.sort((a, b) {
-  //   return modeCounts[b.hashCode]!.compareTo(modeCounts[a.hashCode]!);
-  // });
+      // sort by chroma
+      palette.sort((a, b) => b.chroma.compareTo(a.chroma));
+      // sort by lightness
+      palette.sort((a, b) => b.lightness.compareTo(a.lightness));
+      // sort by hue
+      palette.sort((a, b) => b.hue.compareTo(a.hue));
 
-  // Sort by frequency (descending)
-  palette.sort((a, b) => b.frequency.compareTo(a.frequency));
+      return palette;
+    }(),
 
-  // Remove top (likely duplicate)
-  palette.removeAt(0);
+    PaletteSortOrder.prominence => () {
+      // lightness, chroma, hue, frequency, prominence, contrast
+      List<(double, double, double, double, double, double)> tmp = [];
+      // gather basic data
+      double totalFreq = 0;
+      for (var color in candidates) {
+        totalFreq += color.frequency;
+        tmp.add((
+          color.lightness,
+          color.chroma,
+          color.hue,
+          color.frequency.toDouble(),
+          0,
+          0,
+        ));
+      }
 
-  // Stacked sort: the intent is to sort the colors by visual similarity.
-  // This sort order was determined by experimentation.
+      // percentage frequency
+      for (int i = 0; i < tmp.length; i++) {
+        var (l, c, h, freq, prom, cont) = tmp[i];
+        tmp[i] = (l, c, h, freq, freq / totalFreq, cont);
+      }
 
-  // sort by chroma
-  palette.sort((a, b) => a.chroma.compareTo(b.chroma));
-  // sort by lightness
-  palette.sort((a, b) => a.lightness.compareTo(b.lightness));
-  // sort by hue
-  palette.sort((a, b) => a.hue.compareTo(b.hue));
+      // prominence
+      for (int i = 0; i < tmp.length; i++) {
+        var (l, c, h, freq, prom, cont) = tmp[i];
+        /*
+         *  PROMINENCE FORMULA
+         */
+        // final double prominence = sqrt(l) * sqrt((2 * c) * freq);
+        final double prominence = pow(l * l + ((2 * c)), freq) as double;
+        tmp[i] = (l, c, h, freq, prominence, cont);
+      }
+
+      // sort by prominence (descending)
+      tmp.sort(
+        (a, b) => b.$5.compareTo(a.$5),
+      ); // $5 refers to the fifth element in the tuple (prominence)
+
+      // take top n
+      final paletteTmp = tmp.take(paletteSize).toList();
+
+      // calculate contrast
+      // contrast: reciprocal of sum of distances to all other colors in the palette
+      for (int i = 0; i < paletteTmp.length; i++) {
+        final a = OKLCHColor(
+          paletteTmp[i].$1,
+          paletteTmp[i].$2,
+          paletteTmp[i].$3,
+        );
+        double distances = 0;
+        for (int j = 0; j < paletteTmp.length; j++) {
+          if (i == j) continue;
+          final b = OKLCHColor(
+            paletteTmp[j].$1,
+            paletteTmp[j].$2,
+            paletteTmp[j].$3,
+          );
+          final distance = a.distanceTo(b);
+          distances += distance.abs();
+        }
+        final double contrast = distances == 0 ? 0 : 1 / distances;
+
+        var (l, c, h, freq, prom, cont) = paletteTmp[i];
+        paletteTmp[i] = (l, c, h, freq, prom, contrast);
+        print('Contrast for color (${a.rgbHex}): $contrast');
+      }
+
+      // sort by contrast + prominence + frequency + chroma (descending)
+      paletteTmp.sort(
+        (a, b) => (b.$6 + b.$5 + b.$4 / 4 + b.$2 * 4).compareTo(
+          a.$6 + a.$5 + a.$4 / 4 + a.$2 * 4,
+        ),
+      ); // $6 refers to the sixth element in the tuple (contrast)
+
+      final palette =
+          paletteTmp.map((t) {
+            var (l, c, h, freq, prom, cont) = t;
+            return _OKLCHColorX(l, c, h, (freq * 1000).toInt());
+          }).toList();
+
+      return palette;
+    }(),
+  };
+
+  if (palette.length > paletteSize) {
+    palette = palette.take(paletteSize).toList();
+  }
 
   // Exaggerate the chromas
   for (int i = 0; i < palette.length; i++) {
@@ -263,5 +368,17 @@ extension _OKLCHColorExtension on OKLCHColor {
 
   _OKLCHColorX withFrequency(int frequency) {
     return _OKLCHColorX(lightness, chroma, hue, frequency);
+  }
+
+  double distanceTo(OKLCHColor other) {
+    final labA = OKLABColor.fromOKLCH(this);
+    final labB = OKLABColor.fromOKLCH(other);
+    return sqrt(
+      // dart format off
+      pow(labA.lightness - labB.lightness, 2) +
+      pow(labA.a - labB.a, 2) +
+      pow(labA.b - labB.b, 2)
+      // dart format on
+    );
   }
 }

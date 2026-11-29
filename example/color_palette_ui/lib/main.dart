@@ -33,6 +33,27 @@ class PaletteScreen extends StatefulWidget {
 ValueNotifier<Map<OKLCHColor, int>> palette =
     ValueNotifier<Map<OKLCHColor, int>>({});
 
+ValueNotifier<int> paletteSize = ValueNotifier<int>(6);
+ValueNotifier<bool> exaggerateChroma = ValueNotifier<bool>(true);
+ValueNotifier<img.Image?> pickedImage = ValueNotifier<img.Image?>(null);
+ValueNotifier<PaletteSortOrder> sortOrder =
+    ValueNotifier<PaletteSortOrder>(PaletteSortOrder.frequency);
+
+Future<void> doPalette() async {
+  if (pickedImage.value == null) return;
+
+  DateTime start = DateTime.now();
+  final Map<OKLCHColor, int> extracted = extractPaletteWithFrequencies(
+    pickedImage.value!,
+    exaggerateChroma: exaggerateChroma.value,
+    paletteSize: paletteSize.value,
+    sortOrder: sortOrder.value,
+  );
+  palette.value = extracted;
+  DateTime end = DateTime.now();
+  print('Palette extraction took: ${end.difference(start).inMilliseconds} ms');
+}
+
 class _PaletteScreenState extends State<PaletteScreen> {
   final ImagePicker _picker = ImagePicker();
 
@@ -47,17 +68,9 @@ class _PaletteScreenState extends State<PaletteScreen> {
           await _picker.pickImage(source: ImageSource.gallery);
       if (picked != null) {
         setState(() => _image = File(picked.path));
-        final img.Image? decoded =
+        pickedImage.value =
             img.decodeImage(await File(picked.path).readAsBytes());
-        if (decoded != null) {
-          DateTime start = DateTime.now();
-          final Map<OKLCHColor, int> extracted =
-              extractPaletteWithFrequencies(decoded, exaggerateChroma: true);
-          palette.value = extracted;
-          DateTime end = DateTime.now();
-          print(
-              'Palette extraction took: ${end.difference(start).inMilliseconds} ms');
-        }
+        await doPalette();
       }
     } on Exception catch (error) {
       if (!mounted) return;
@@ -91,17 +104,113 @@ class _PaletteScreenState extends State<PaletteScreen> {
         child: Column(
           children: <Widget>[
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: GestureDetector(
-                  onTap: _pickImage,
-                  child: image == null
-                      ? _ImagePickerButton(
-                          onPressed: _pickImage,
-                          busy: _picking,
-                        )
-                      : ImagePreview(file: image),
-                ),
+              flex: 3,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Container(
+                    width: 400,
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          'Controls',
+                          style: CupertinoTheme.of(context)
+                              .textTheme
+                              .navTitleTextStyle,
+                        ),
+                        // Palette color count slider
+                        ListenableBuilder(
+                          listenable: paletteSize,
+                          builder: (context, _) => Row(
+                            children: <Widget>[
+                              Text('Palette Color Count',
+                                  style: CupertinoTheme.of(context)
+                                      .textTheme
+                                      .textStyle
+                                      .copyWith(fontSize: 14)),
+                              CupertinoSlider(
+                                  value: paletteSize.value.toDouble(),
+                                  min: 1,
+                                  max: 10,
+                                  divisions: 9,
+                                  onChanged: (double value) {
+                                    paletteSize.value = value.toInt();
+                                  },
+                                  onChangeEnd: (double value) async {
+                                    print('Palette size changed to $value');
+                                    await doPalette();
+                                    print('wassup?');
+                                  }),
+                            ],
+                          ),
+                        ),
+                        // Exaggerate Chroma toggle
+                        ListenableBuilder(
+                          listenable: exaggerateChroma,
+                          builder: (context, _) => Row(
+                            children: <Widget>[
+                              Text('Exaggerate Chroma',
+                                  style: CupertinoTheme.of(context)
+                                      .textTheme
+                                      .textStyle
+                                      .copyWith(fontSize: 14)),
+                              CupertinoSwitch(
+                                value: exaggerateChroma.value,
+                                onChanged: (bool value) async {
+                                  exaggerateChroma.value = value;
+                                  await doPalette();
+                                  print('wassup?');
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                        // Sort order selector
+                        ListenableBuilder(
+                            listenable: sortOrder,
+                            builder: (context, _) =>
+                                RadioGroup<PaletteSortOrder>(
+                                    groupValue: sortOrder.value,
+                                    onChanged: (PaletteSortOrder? value) async {
+                                      sortOrder.value =
+                                          value ?? PaletteSortOrder.frequency;
+                                      await doPalette();
+                                    },
+                                    child: CupertinoListSection.insetGrouped(
+                                      children:
+                                          PaletteSortOrder.values.map((e) {
+                                        return CupertinoListTile(
+                                          title: Text(e.toString()),
+                                          leading:
+                                              CupertinoRadio<PaletteSortOrder>(
+                                            value: e,
+                                          ),
+                                        );
+                                      }).toList(),
+                                    ))),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: GestureDetector(
+                        onTap: _pickImage,
+                        child: image == null
+                            ? _ImagePickerButton(
+                                onPressed: _pickImage,
+                                busy: _picking,
+                              )
+                            : ImagePreview(file: image),
+                      ),
+                    ),
+                  ),
+                  Container(width: 400),
+                ],
               ),
             ),
             Divider(
@@ -117,6 +226,7 @@ class _PaletteScreenState extends State<PaletteScreen> {
                   );
 
                   return Expanded(
+                    flex: 2,
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Row(

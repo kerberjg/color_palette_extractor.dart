@@ -1,3 +1,7 @@
+## 0.0.3
+
+- Implemented album cover style color sorting (#12)
+
 ## 0.0.2
 
 - Changed default color_extractor_server host to 0.0.0.0 (#11)

@@ -38,6 +38,9 @@ enum PaletteSortOrder {
 
   // Prominence
   prominence,
+
+  // Album: first color is the most frequent, followed by highest chromas
+  album,
 }
 
 /// Given an [img.Image] file, extracts the palette of themost dominant colors.
@@ -140,16 +143,34 @@ Map<OKLCHColor, int> extractPaletteWithFrequencies(
   List<_OKLCHColorX> candidates = bucketMeans.take(sampleCount * 2).toList();
 
   List<_OKLCHColorX> palette = switch (sortOrder) {
+    /*
+     *  Bleh
+     */
     PaletteSortOrder.bleh => [...candidates],
+    /*
+     *  Sort by frequency (descending)
+     */
     PaletteSortOrder.frequency =>
       candidates..sort((a, b) => b.frequency.compareTo(a.frequency)),
     //  PaletteSortOrder.similarity:
     //   // Implement similarity-based sorting if needed
     //   break;
+    /*
+     *  Sort by chroma (descending)
+     */
     PaletteSortOrder.chroma => candidates..sort((a, b) => b.c.compareTo(a.c)),
+    /*
+     *  Sort by lightness (descending)
+     */
     PaletteSortOrder.lightness =>
       candidates..sort((a, b) => b.l.compareTo(a.l)),
+    /*
+     *  Sort by hue (descending)
+     */
     PaletteSortOrder.hue => candidates..sort((a, b) => b.h.compareTo(a.h)),
+    /*
+     *  Special sorting method
+     */
     PaletteSortOrder.special => () {
       final firstCandidate = candidates.first;
       // Sort candidates by distance from the global average color (maximize diversity)
@@ -188,7 +209,9 @@ Map<OKLCHColor, int> extractPaletteWithFrequencies(
 
       return palette;
     }(),
-
+    /*
+     *  Sort by prominence (descending)
+     */
     PaletteSortOrder.prominence => () {
       // lightness, chroma, hue, frequency, prominence, contrast
       List<(double, double, double, double, double, double)> tmp = [];
@@ -271,6 +294,22 @@ Map<OKLCHColor, int> extractPaletteWithFrequencies(
           }).toList();
 
       return palette;
+    }(),
+    /*
+     *  [PaletteSortOrder.album]
+     */
+    PaletteSortOrder.album => () {
+      // Sort by frequency (descending)
+      final frequencySorted = [...candidates]
+        ..sort((a, b) => b.frequency.compareTo(a.frequency));
+
+      final first = frequencySorted.first;
+      frequencySorted.remove(first);
+
+      final chromaSorted = [...frequencySorted]
+        ..sort((a, b) => b.chroma.compareTo(a.chroma));
+
+      return [first, ...chromaSorted.take(paletteSize - 1)];
     }(),
   };
 

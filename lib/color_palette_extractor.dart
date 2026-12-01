@@ -142,6 +142,54 @@ Map<OKLCHColor, int> extractPaletteWithFrequencies(
   // Sampling just `sampleCount` failed manual testing.
   List<_OKLCHColorX> candidates = bucketMeans.take(sampleCount * 2).toList();
 
+  // Merge candidates similar enough
+  final double kMergeThreshold =
+      0.10; // Example threshold for merging similar colors
+  final double kHueThreshold = 25.0; // Example threshold for hue difference
+  {
+    final List<_OKLCHColorX> toScan = List.from(candidates);
+    final Map<_OKLCHColorX, List<_OKLCHColorX>> mergedCandidates = {};
+
+    // loop while
+    while ( // dart format off
+      toScan.isNotEmpty &&
+      !((toScan.length + mergedCandidates.keys.length) <= paletteSize)
+    ) {
+      // dart format on
+      final candidate = toScan.removeAt(0);
+
+      List<_OKLCHColorX> similar = [];
+      for (final other in toScan) {
+        if ( //
+        candidate.distanceTo(other) < kMergeThreshold &&
+            (candidate.hueDifference(other) < kHueThreshold) //
+            ) {
+          similar.add(other);
+        }
+
+        if (toScan.length + mergedCandidates.keys.length <= paletteSize) {
+          break;
+        }
+      }
+
+      toScan.removeWhere((other) => similar.contains(other));
+
+      mergedCandidates[candidate] = similar;
+    }
+
+    // Do merge (weighted by frequency)
+    final List<_OKLCHColorX> merged = [];
+    for (final entry in mergedCandidates.entries) {
+      final candidate = entry.key;
+      final similar = entry.value;
+      final all = [candidate, ...similar];
+      merged.add(_groupedMeanColor(all));
+    }
+
+    // add back leftover toScan
+    candidates = [...merged, ...toScan];
+  }
+
   List<_OKLCHColorX> palette = switch (sortOrder) {
     /*
      *  Bleh

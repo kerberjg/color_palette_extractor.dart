@@ -41,6 +41,9 @@ enum PaletteSortOrder {
 
   // Album: first color is the most frequent, followed by highest chromas
   album,
+
+  // UI: Similar to album, but last color is the least chromatic one (used for BG)
+  ui,
 }
 
 /// Given an [img.Image] file, extracts the palette of themost dominant colors.
@@ -351,13 +354,44 @@ Map<OKLCHColor, int> extractPaletteWithFrequencies(
       final frequencySorted = [...candidates]
         ..sort((a, b) => b.frequency.compareTo(a.frequency));
 
+      // Take most frequent
       final first = frequencySorted.first;
       frequencySorted.remove(first);
 
+      // Sort by chroma
       final chromaSorted = [...frequencySorted]
         ..sort((a, b) => b.chroma.compareTo(a.chroma));
 
       return [first, ...chromaSorted.take(paletteSize - 1)];
+    }(),
+    /*
+     *  [PaletteSortOrder.ui]
+     */
+    PaletteSortOrder.ui => () {
+      // Sort by frequency (descending)
+      final frequencySorted = [...candidates]
+        ..sort((a, b) => b.frequency.compareTo(a.frequency));
+
+      // Take least chromatic from top-n frequent.
+      final leastChroma =
+          (frequencySorted.take(paletteSize - 1).toList()
+                ..sort((a, b) => a.backgroundness.compareTo(b.backgroundness)))
+              .toList()
+              .take(1)
+              .toList()[0];
+
+      // Remove least chroma from the frequencySorted list
+      frequencySorted.remove(leastChroma);
+
+      // Take most frequent
+      final first = frequencySorted.first;
+      frequencySorted.remove(first);
+
+      // Sort by chroma
+      final chromaSorted = [...frequencySorted]
+        ..sort((a, b) => b.chroma.compareTo(a.chroma));
+
+      return [first, ...chromaSorted.take(paletteSize - 1), leastChroma];
     }(),
   };
 
@@ -390,16 +424,13 @@ _OKLCHColorX _groupedMeanColor(List<OKLCHColor> bucket) {
   int frequency = 0;
 
   for (int i = 0; i < bucket.length; i++) {
-    frequency =
+    int weight =
         bucket[i]
                 is _OKLCHColorX //
             ? (bucket[i] as _OKLCHColorX).frequency
             : 1;
 
-    // NOTE: also previously tried:
-    // - weighted by extreme chromas
-    // - weighted by frequency
-    double weight = 1;
+    frequency += weight;
 
     accL += bucket[i].lightness * weight;
     accC += bucket[i].chroma * weight;
@@ -467,5 +498,15 @@ extension _OKLCHColorExtension on OKLCHColor {
       pow(labA.b - labB.b, 2)
       // dart format on
     );
+  }
+
+  double get backgroundness {
+    // A simple heuristic for backgroundness: low chroma and high lightness
+    return (1.0 - c) * l;
+  }
+
+  double hueDifference(OKLCHColor other) {
+    double diff = (hue - other.hue).abs();
+    return diff > 180.0 ? 360.0 - diff : diff;
   }
 }

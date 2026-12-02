@@ -117,7 +117,7 @@ class _PaletteMorphAppState extends State<_PaletteMorphApp>
         return;
       }
 
-      Map<OKLCHColor, int> palette = extractPaletteWithFrequencies(
+      Map<OKLCHColor, int> palette = extractPalette(
         decoded,
         paletteSize: 6,
         exaggerateChroma: true,

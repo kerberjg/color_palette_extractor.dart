@@ -126,7 +126,7 @@ FutureOr<Response> handleRequest(Request request) async {
    *  Return the extracted color palette as JSON
    */
   return Response.ok(
-    jsonEncode({'palette': palette.map((c) => c.rgbHex).toList()}),
+    jsonEncode({'palette': palette.keys.map((c) => c.rgbHex).toList()}),
     headers: {'Content-Type': 'application/json'},
   );
 }

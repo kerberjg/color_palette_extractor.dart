@@ -43,7 +43,7 @@ Future<void> doPalette() async {
   if (pickedImage.value == null) return;
 
   DateTime start = DateTime.now();
-  final Map<OKLCHColor, int> extracted = extractPaletteWithFrequencies(
+  final Map<OKLCHColor, int> extracted = extractPalette(
     pickedImage.value!,
     exaggerateChroma: exaggerateChroma.value,
     paletteSize: paletteSize.value,

@@ -48,35 +48,8 @@ enum PaletteSortOrder {
 
 /// Given an [img.Image] file, extracts the palette of themost dominant colors.
 ///
-/// Returns a [List] of length [paletteSize] containing the most dominant colors extracted from the image.
-List<OKLCHColor> extractPalette(
-  /// The image file to extract the palette from.
-  img.Image file, {
-
-  /// The number of colors to extract for the palette.
-  int paletteSize = 6,
-
-  /// Whether to exaggerate the palette colors.
-  bool exaggerateChroma = false,
-
-  /// Whether to sort the resulting palette by frequency.
-  /// If false, will sort by visual similarity.
-  PaletteSortOrder sortOrder = PaletteSortOrder.frequency,
-}) {
-  final Map<OKLCHColor, int> frequencies = extractPaletteWithFrequencies(
-    file,
-    paletteSize: paletteSize,
-    exaggerateChroma: exaggerateChroma,
-    sortOrder: sortOrder,
-  );
-
-  return frequencies.keys.toList();
-}
-
-/// Given an [img.Image] file, extracts the palette of themost dominant colors.
-///
 /// Returns a [Map] where the keys are the palette colors and the values are their frequencies.
-Map<OKLCHColor, int> extractPaletteWithFrequencies(
+Map<OKLCHColor, int> extractPalette(
   /// The image file to extract the palette from.
   img.Image file, {
 

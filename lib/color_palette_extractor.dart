@@ -61,6 +61,19 @@ Map<OKLCHColor, int> extractPalette(
 
   /// The order in which to sort the extracted palette colors.
   PaletteSortOrder sortOrder = PaletteSortOrder.frequency,
+
+  /// Whether to merge similar colors or report them verbatim. (default: [true])
+  /// - [true]: most images
+  /// - [false]: pixel-art, posterized photos, solid colors, B&W
+  bool mergeColors = true,
+
+  /// The distance threshold for merging similar colors. Only used if [mergeColors] is true.
+  /// Corresponds to the value of [OKLABColor.distanceTo].
+  double mergeThreshold = 0.10,
+
+  /// The hue threshold for merging similar colors. Only used if [mergeColors] is true.
+  /// Corresponds to the value of [OKLCHColor.hueDifference].
+  double hueMergeThreshold = 25.0,
 }) {
   final int maxAxisIndex = kColorBucketsAxisSize - 1;
 
@@ -119,10 +132,7 @@ Map<OKLCHColor, int> extractPalette(
   List<_OKLCHColorX> candidates = bucketMeans.take(sampleCount * 2).toList();
 
   // Merge candidates similar enough
-  final double kMergeThreshold =
-      0.10; // Example threshold for merging similar colors
-  final double kHueThreshold = 25.0; // Example threshold for hue difference
-  {
+  if (mergeColors) {
     final List<_OKLCHColorX> toScan = List.from(candidates);
     final Map<_OKLCHColorX, List<_OKLCHColorX>> mergedCandidates = {};
 
@@ -137,8 +147,8 @@ Map<OKLCHColor, int> extractPalette(
       List<_OKLCHColorX> similar = [];
       for (final other in toScan) {
         if ( //
-        candidate.distanceTo(other) < kMergeThreshold &&
-            (candidate.hueDifference(other) < kHueThreshold) //
+        candidate.distanceTo(other) < mergeThreshold &&
+            (candidate.hueDifference(other) < hueMergeThreshold) //
             ) {
           similar.add(other);
         }

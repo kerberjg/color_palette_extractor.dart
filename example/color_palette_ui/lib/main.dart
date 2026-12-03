@@ -181,16 +181,15 @@ class _PaletteScreenState extends State<PaletteScreen> {
                                       await doPalette();
                                     },
                                     child: CupertinoListSection.insetGrouped(
-                                      children:
-                                          PaletteSortOrder.values.map((e) {
-                                        return CupertinoListTile(
-                                          title: Text(e.toString()),
-                                          leading:
-                                              CupertinoRadio<PaletteSortOrder>(
-                                            value: e,
-                                          ),
-                                        );
-                                      }).toList(),
+                                      children: PaletteSortOrder.values
+                                          .map((e) => CupertinoListTile(
+                                                title: Text(e.toString()),
+                                                leading: CupertinoRadio<
+                                                    PaletteSortOrder>(
+                                                  value: e,
+                                                ),
+                                              ))
+                                          .toList(),
                                     ))),
                       ],
                     ),

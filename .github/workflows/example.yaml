@@ -20,7 +20,7 @@ jobs:
   example:
     strategy:
       matrix:
-        example: [color_palette_ui, color_extractor_server]
+        example: [color_palette_ui, color_extractor_server, theme_generation]
     name: ${{ matrix.example }}
     uses: moonfeather-collective/dart_flutter_ci/.github/workflows/pipeline.yaml@v1
     with:

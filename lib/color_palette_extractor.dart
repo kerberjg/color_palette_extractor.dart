@@ -372,6 +372,10 @@ Map<OKLCHColor, int> extractPaletteWithFrequencies(
       final frequencySorted = [...candidates]
         ..sort((a, b) => b.frequency.compareTo(a.frequency));
 
+      // Take most frequent
+      final first = frequencySorted.first;
+      frequencySorted.remove(first);
+
       // Take least chromatic from top-n frequent.
       final leastChroma =
           (frequencySorted.take(paletteSize - 1).toList()
@@ -383,15 +387,11 @@ Map<OKLCHColor, int> extractPaletteWithFrequencies(
       // Remove least chroma from the frequencySorted list
       frequencySorted.remove(leastChroma);
 
-      // Take most frequent
-      final first = frequencySorted.first;
-      frequencySorted.remove(first);
-
       // Sort by chroma
       final chromaSorted = [...frequencySorted]
         ..sort((a, b) => b.chroma.compareTo(a.chroma));
 
-      return [first, ...chromaSorted.take(paletteSize - 1), leastChroma];
+      return [...chromaSorted.take(paletteSize - 2), leastChroma, first];
     }(),
   };
 

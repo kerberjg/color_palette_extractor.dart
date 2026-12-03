@@ -490,6 +490,8 @@ extension _OKLCHColorExtension on OKLCHColor {
 
   double hueDifference(OKLCHColor other) {
     double diff = (hue - other.hue).abs();
-    return diff > 180.0 ? 360.0 - diff : diff;
+    diff = diff < 0.0 ? diff + 360.0 : diff; // handle negative diffs
+    diff = diff > 180.0 ? 360.0 - diff : diff; // handle large diffs
+    return diff;
   }
 }

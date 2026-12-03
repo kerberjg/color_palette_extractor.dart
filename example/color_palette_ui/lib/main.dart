@@ -39,6 +39,10 @@ ValueNotifier<img.Image?> pickedImage = ValueNotifier<img.Image?>(null);
 ValueNotifier<PaletteSortOrder> sortOrder =
     ValueNotifier<PaletteSortOrder>(PaletteSortOrder.frequency);
 
+ValueNotifier<bool> mergeColors = ValueNotifier<bool>(true);
+ValueNotifier<double> mergeThreshold = ValueNotifier<double>(0.10);
+ValueNotifier<double> hueMergeThreshold = ValueNotifier<double>(25.0);
+
 Future<void> doPalette() async {
   if (pickedImage.value == null) return;
 
@@ -48,6 +52,9 @@ Future<void> doPalette() async {
     exaggerateChroma: exaggerateChroma.value,
     paletteSize: paletteSize.value,
     sortOrder: sortOrder.value,
+    mergeColors: mergeColors.value,
+    mergeThreshold: mergeThreshold.value,
+    hueMergeThreshold: hueMergeThreshold.value,
   );
   palette.value = extracted;
   DateTime end = DateTime.now();
@@ -112,9 +119,8 @@ class _PaletteScreenState extends State<PaletteScreen> {
                   Container(
                     width: 400,
                     padding: const EdgeInsets.all(16),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: ListView(
+                      padding: const EdgeInsets.all(8),
                       children: <Widget>[
                         Text(
                           'Controls',
@@ -122,53 +128,119 @@ class _PaletteScreenState extends State<PaletteScreen> {
                               .textTheme
                               .navTitleTextStyle,
                         ),
-                        // Palette color count slider
-                        ListenableBuilder(
-                          listenable: paletteSize,
-                          builder: (context, _) => Row(
-                            children: <Widget>[
-                              Text('Palette Color Count',
-                                  style: CupertinoTheme.of(context)
-                                      .textTheme
-                                      .textStyle
-                                      .copyWith(fontSize: 14)),
-                              CupertinoSlider(
-                                  value: paletteSize.value.toDouble(),
-                                  min: 1,
-                                  max: 10,
-                                  divisions: 9,
+                        CupertinoListSection.insetGrouped(
+                          header: Text('Palette Color Count',
+                              style: CupertinoTheme.of(context)
+                                  .textTheme
+                                  .textStyle
+                                  .copyWith(fontSize: 14)),
+                          children: <Widget>[
+                            // Palette color count slider
+                            ListenableBuilder(
+                              listenable: paletteSize,
+                              builder: (context, _) => CupertinoListTile(
+                                trailing: Text(
+                                  paletteSize.value.toString(),
+                                ),
+                                title: CupertinoSlider(
+                                    value: paletteSize.value.toDouble(),
+                                    min: 1,
+                                    max: 10,
+                                    divisions: 9,
+                                    onChanged: (double value) {
+                                      paletteSize.value = value.toInt();
+                                    },
+                                    onChangeEnd: (double value) async {
+                                      print('Palette size changed to $value');
+                                      await doPalette();
+                                      print('wassup?');
+                                    }),
+                              ),
+                            ),
+                            // Exaggerate Chroma toggle
+                            CupertinoListTile(
+                              title: Text('Exaggerate Chroma'),
+                              trailing: ListenableBuilder(
+                                listenable: exaggerateChroma,
+                                builder: (context, _) => Row(
+                                  children: <Widget>[
+                                    CupertinoSwitch(
+                                      value: exaggerateChroma.value,
+                                      onChanged: (bool value) async {
+                                        exaggerateChroma.value = value;
+                                        await doPalette();
+                                        print('wassup?');
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        CupertinoListSection.insetGrouped(
+                          header: Text('Merging'),
+                          children: <Widget>[
+                            // Merge Colors toggle
+                            ListenableBuilder(
+                              listenable: mergeColors,
+                              builder: (context, _) => CupertinoListTile(
+                                title: Text('Merge Colors'),
+                                trailing: CupertinoSwitch(
+                                  value: mergeColors.value,
+                                  onChanged: (bool value) async {
+                                    mergeColors.value = value;
+                                    await doPalette();
+                                  },
+                                ),
+                              ),
+                            ),
+                            // Merge Threshold slider
+                            ListenableBuilder(
+                              listenable: mergeThreshold,
+                              builder: (context, _) => CupertinoListTile(
+                                leading: Text('Merge Threshold'),
+                                title: CupertinoSlider(
+                                  value: mergeThreshold.value,
+                                  divisions: 100,
+                                  min: 0.0,
+                                  max: 1.0,
                                   onChanged: (double value) {
-                                    paletteSize.value = value.toInt();
+                                    mergeThreshold.value = value;
                                   },
                                   onChangeEnd: (double value) async {
-                                    print('Palette size changed to $value');
                                     await doPalette();
-                                    print('wassup?');
-                                  }),
-                            ],
-                          ),
-                        ),
-                        // Exaggerate Chroma toggle
-                        ListenableBuilder(
-                          listenable: exaggerateChroma,
-                          builder: (context, _) => Row(
-                            children: <Widget>[
-                              Text('Exaggerate Chroma',
-                                  style: CupertinoTheme.of(context)
-                                      .textTheme
-                                      .textStyle
-                                      .copyWith(fontSize: 14)),
-                              CupertinoSwitch(
-                                value: exaggerateChroma.value,
-                                onChanged: (bool value) async {
-                                  exaggerateChroma.value = value;
-                                  await doPalette();
-                                  print('wassup?');
-                                },
+                                  },
+                                ),
+                                trailing: Text(
+                                    mergeThreshold.value.toStringAsFixed(2)),
                               ),
-                            ],
-                          ),
+                            ),
+                            // Hue Merge Threshold slider
+                            ListenableBuilder(
+                              listenable: hueMergeThreshold,
+                              builder: (context, _) => CupertinoListTile(
+                                leading: Text('Hue Merge Threshold'),
+                                title: CupertinoSlider(
+                                  value: hueMergeThreshold.value,
+                                  min: 0.0,
+                                  max: 360.0,
+                                  divisions: 360 ~/ 5,
+                                  onChanged: (double value) async {
+                                    hueMergeThreshold.value = value;
+                                  },
+                                  onChangeEnd: (double value) async {
+                                    await doPalette();
+                                  },
+                                ),
+                                trailing: Text(
+                                    hueMergeThreshold.value.toStringAsFixed(0)),
+                              ),
+                            ),
+                          ],
                         ),
+
                         // Sort order selector
                         ListenableBuilder(
                             listenable: sortOrder,
@@ -181,16 +253,25 @@ class _PaletteScreenState extends State<PaletteScreen> {
                                       await doPalette();
                                     },
                                     child: CupertinoListSection.insetGrouped(
-                                      children:
-                                          PaletteSortOrder.values.map((e) {
-                                        return CupertinoListTile(
-                                          title: Text(e.toString()),
-                                          leading:
-                                              CupertinoRadio<PaletteSortOrder>(
-                                            value: e,
-                                          ),
-                                        );
-                                      }).toList(),
+                                      header: Text(
+                                        'Sort Order',
+                                        style: CupertinoTheme.of(context)
+                                            .textTheme
+                                            .textStyle
+                                            .copyWith(fontSize: 14),
+                                      ),
+                                      children: PaletteSortOrder.values
+                                          .map((e) => CupertinoListTile(
+                                                title: Text(e
+                                                    .toString()
+                                                    .split('.')
+                                                    .last),
+                                                leading: CupertinoRadio<
+                                                    PaletteSortOrder>(
+                                                  value: e,
+                                                ),
+                                              ))
+                                          .toList(),
                                     ))),
                       ],
                     ),

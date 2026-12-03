@@ -28,7 +28,7 @@ extension UIColorBridge on OKLCHColor {
 ///
 /// Containers should stay subtle next to their saturated accent colors, so
 /// the palette chroma is clamped when tinting container roles.
-const double kMaxContainerChroma = 0.08;
+final double kMaxContainerChroma = 0.1;
 
 /// Frequency-weighted average luminance below which a palette is treated as
 /// dark.
@@ -40,7 +40,7 @@ const double kMaxContainerChroma = 0.08;
 /// biases the weighted average down; 0.4 sits between the perceptual midpoint
 /// and the photographic bias, so light-dominant images resolve to
 /// [Brightness.light] while moody/dark images resolve to [Brightness.dark].
-const double kDarkLuminanceThreshold = 0.28;
+final double kDarkLuminanceThreshold = 0.28;
 
 /// Builds a [ColorScheme] from an extracted image [palette].
 ///
@@ -80,6 +80,35 @@ ColorScheme schemeFromPalette(
   final secondaryColor = colors[1];
   final tertiaryColor = colors[2];
   OKLCHColor surfaceColor = colors.last;
+
+  print('Initial surface lightness: ${surfaceColor.lightness}');
+
+  if (brightness == Brightness.dark) {
+    // if surface color is bright
+    if (surfaceColor.lightness > 0.5) {
+      // darken it
+      final newLightness = 0.5 - ((1 - surfaceColor.lightness) / 0.3 * 0.5);
+      print('Surface color is too bright, darkening it: $newLightness');
+      surfaceColor = OKLCHColor(
+        newLightness,
+        surfaceColor.chroma,
+        surfaceColor.hue,
+      );
+    }
+  } else {
+    // if surface color is dark
+    if (surfaceColor.lightness < 0.5) {
+      // lighten it
+      final newLightness = 1 - (surfaceColor.lightness / 2);
+      print('Surface color is too dark, lightening it: $newLightness');
+      surfaceColor = OKLCHColor(
+        newLightness,
+        surfaceColor.chroma,
+        surfaceColor.hue,
+      );
+    }
+  }
+
   final surfaceContainerColors = _containerColors(surfaceColor, brightness);
 
   ColorScheme scheme = ColorScheme.fromSeed(

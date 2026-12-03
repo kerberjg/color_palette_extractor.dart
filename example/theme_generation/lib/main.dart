@@ -305,23 +305,11 @@ class _GalleryPageState extends State<_GalleryPage> {
         }),
         destinations: _destinations,
       ),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: <Color>[
-              scheme.surface,
-              scheme.tertiaryContainer.withValues(alpha: 0.35),
-            ],
-          ),
-        ),
-        child: switch (_navIndex) {
-          1 => _MusePage(imageFile: widget.imageFile, palette: widget.palette),
-          2 => const _AboutPage(),
-          _ => _toysPage(),
-        },
-      ),
+      body: switch (_navIndex) {
+        1 => _MusePage(imageFile: widget.imageFile, palette: widget.palette),
+        2 => const _AboutPage(),
+        _ => _toysPage(),
+      },
     );
   }
 

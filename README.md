@@ -36,6 +36,16 @@ dart pub get color_palette_extractor
 - Uses `OKLCH` color space for accurate color representation
 - Discards transparent pixels
 
+<div align="center">
+
+![gif](assets/ezgif-3639185509babfd3.gif)
+
+![screenshot](assets/image2.png)
+![screenshot](assets/image3.png)
+![screenshot](assets/image4.png)
+![screenshot](assets/image5.png)
+</div>
+
 #### Coming up next
 
 - **Cleaner API**: less reliance on custom color classes
